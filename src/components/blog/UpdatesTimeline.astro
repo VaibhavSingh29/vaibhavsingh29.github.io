@@ -27,7 +27,7 @@ const { posts } = Astro.props;
 				</div>
 				<div class="min-w-0">
 					<a href={`/posts/${post.slug}/`} class="timeline-link leading-6" rel="prefetch">
-						{post.data.title}
+						{post.data.announcementTitle ?? post.data.title}
 					</a>
 				</div>
 			</li>

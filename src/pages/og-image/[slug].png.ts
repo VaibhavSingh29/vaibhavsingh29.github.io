@@ -62,7 +62,7 @@ export async function GET({ params: { slug } }: APIContext) {
 	const post = await getEntryBySlug("post", slug!);
 	const title = post?.data.title ?? siteConfig.title;
 	const postDate = getFormattedDate(
-		post?.data.updatedDate ?? post?.data.publishDate ?? Date.now(),
+		post?.data.updatedDate ?? post?.data.paper?.writtenDate ?? post?.data.publishDate ?? Date.now(),
 		{
 			weekday: "long",
 			month: "long",

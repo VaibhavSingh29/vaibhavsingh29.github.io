@@ -4,6 +4,9 @@ import type { CollectionEntry } from "astro:content";
 import BaseLayout from "./Base.astro";
 import BlogHero from "@/components/blog/Hero";
 import TOC from "@/components/blog/TOC";
+import ChowLiuAnimation from "@/components/blog/ChowLiuAnimation";
+import "katex/dist/katex.min.css";
+import "../styles/paper.css";
 
 interface Props {
 	post: CollectionEntry<"post">;
@@ -11,61 +14,108 @@ interface Props {
 
 const { post } = Astro.props;
 const {
-	data: { title, description, ogImage, publishDate, updatedDate },
+	data: { title, description, ogImage, publishDate, updatedDate, paper },
 	slug,
 } = post;
 const socialImage = ogImage ?? `/og-image/${slug}.png`;
-const articleDate = updatedDate?.toISOString() ?? publishDate.toISOString();
+const articleDate =
+	updatedDate?.toISOString() ?? paper?.writtenDate.toISOString() ?? publishDate.toISOString();
 const { headings } = await post.render();
 ---
 
 <script>
-	const scrollBtn = document.getElementById("to-top-btn") as HTMLButtonElement;
-	const targetHeader = document.getElementById("blog-hero") as HTMLDivElement;
+	class BlogBackToTop extends HTMLElement {
+		private cleanup: (() => void) | undefined;
 
-	function callback(entries: IntersectionObserverEntry[]) {
-		entries.forEach((entry) => {
-			// only show the scroll to top button when the heading is out of view
-			scrollBtn.dataset.show = (!entry.isIntersecting).toString();
-		});
+		connectedCallback() {
+			this.cleanup?.();
+			const button = this.querySelector("button");
+			const hero = document.getElementById("blog-hero");
+			if (!button || !hero) throw new Error("The article navigation markup is incomplete.");
+
+			const events = new AbortController();
+			button.addEventListener(
+				"click",
+				() => {
+					const root = document.documentElement;
+					if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+						const previous = root.style.scrollBehavior;
+						root.style.scrollBehavior = "auto";
+						root.scrollTo({ top: 0, behavior: "auto" });
+						root.style.scrollBehavior = previous;
+					} else {
+						root.scrollTo({ top: 0, behavior: "smooth" });
+					}
+				},
+				{ signal: events.signal },
+			);
+			const observer = new IntersectionObserver((entries) => {
+				for (const entry of entries) {
+					button.dataset["show"] = (!entry.isIntersecting).toString();
+				}
+			});
+			observer.observe(hero);
+			this.cleanup = () => {
+				events.abort();
+				observer.disconnect();
+			};
+		}
+
+		disconnectedCallback() {
+			this.cleanup?.();
+			this.cleanup = undefined;
+		}
 	}
 
-	scrollBtn.addEventListener("click", () => {
-		document.documentElement.scrollTo({ top: 0, behavior: "smooth" });
-	});
-
-	const observer = new IntersectionObserver(callback);
-	observer.observe(targetHeader);
+	if (!customElements.get("blog-back-to-top")) {
+		customElements.define("blog-back-to-top", BlogBackToTop);
+	}
 </script>
 
 <BaseLayout meta={{ title, description, articleDate, ogImage: socialImage }}>
+	{slug === "publish_iclr2026" && <ChowLiuAnimation />}
 	<div class="gap-x-10 lg:flex lg:items-start">
-		{!!headings.length && <TOC headings={headings} />}
-		<article class="flex-grow break-words" data-pagefind-body>
+		{!!headings.length && <TOC headings={headings} paper={!!paper} />}
+		<article
+			class:list={[paper ? "min-w-0 flex-1" : "flex-grow", "break-words"]}
+			data-pagefind-body
+		>
 			<div id="blog-hero"><BlogHero content={post} /></div>
+			{paper && !!headings.length && <TOC headings={headings} variant="inline" />}
 			<div
-				class="prose prose-sm prose-cactus mt-12 prose-headings:font-semibold prose-headings:text-accent-2 prose-headings:before:absolute prose-headings:before:-ms-4 prose-headings:before:text-accent prose-headings:before:content-['#'] prose-th:before:content-none"
+				class:list={[
+					"prose prose-sm prose-cactus mt-12 prose-headings:font-semibold prose-headings:text-accent-2 prose-th:before:content-none",
+					paper
+						? "paper-prose"
+						: "prose-headings:before:absolute prose-headings:before:-ms-4 prose-headings:before:text-accent prose-headings:before:content-['#']",
+				]}
 			>
 				<slot />
 			</div>
 		</article>
 	</div>
-	<button
-		id="to-top-btn"
-		class="z-90 fixed bottom-8 end-4 flex h-10 w-10 translate-y-28 items-center justify-center rounded-full border-2 border-transparent bg-zinc-200 text-3xl opacity-0 transition-all duration-300 hover:border-zinc-400 data-[show=true]:translate-y-0 data-[show=true]:opacity-100 dark:bg-zinc-700 sm:end-8 sm:h-12 sm:w-12"
-		aria-label="Back to Top"
-		data-show="false"
-		><svg
-			xmlns="http://www.w3.org/2000/svg"
-			aria-hidden="true"
-			focusable="false"
-			fill="none"
-			viewBox="0 0 24 24"
-			stroke-width="2"
-			stroke="currentColor"
-			class="h-6 w-6"
-		>
-			<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"></path>
-		</svg>
-	</button>
+	<blog-back-to-top class="contents">
+		<button
+			id="to-top-btn"
+			class:list={[
+				paper
+					? "invisible fixed bottom-4 end-1 z-10 flex h-8 w-8 translate-y-28 items-center justify-center rounded-full border-2 border-transparent bg-zinc-200 text-3xl opacity-0 transition-all duration-300 hover:border-zinc-400 data-[show=true]:visible data-[show=true]:translate-y-0 data-[show=true]:opacity-100 motion-reduce:transition-none dark:bg-zinc-700 lg:bottom-8 lg:end-8 lg:h-12 lg:w-12"
+					: "z-90 fixed bottom-8 end-4 flex h-10 w-10 translate-y-28 items-center justify-center rounded-full border-2 border-transparent bg-zinc-200 text-3xl opacity-0 transition-all duration-300 hover:border-zinc-400 data-[show=true]:translate-y-0 data-[show=true]:opacity-100 dark:bg-zinc-700 sm:end-8 sm:h-12 sm:w-12",
+			]}
+			aria-label="Back to Top"
+			data-show="false"
+			><svg
+				xmlns="http://www.w3.org/2000/svg"
+				aria-hidden="true"
+				focusable="false"
+				fill="none"
+				viewBox="0 0 24 24"
+				stroke-width="2"
+				stroke="currentColor"
+				class:list={[paper ? "h-5 w-5 lg:h-6 lg:w-6" : "h-6 w-6"]}
+			>
+				<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"></path>
+			</svg>
+		</button>
+	</blog-back-to-top>
 </BaseLayout>
