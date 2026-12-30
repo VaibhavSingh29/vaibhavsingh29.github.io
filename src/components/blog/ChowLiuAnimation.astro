@@ -84,6 +84,10 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 								))
 							}
 						</g>
+						<g class="cl-similarity-label">
+							<rect x="-64" y="-16" width="128" height="26" rx="13"></rect>
+							<text y="2" text-anchor="middle">sim(e&#8321;, e&#8322;)</text>
+						</g>
 						<g class="cl-query">
 							<rect x="241" y="12" width="78" height="34" rx="17"></rect>
 							<text x="280" y="35" text-anchor="middle">query</text>
@@ -306,6 +310,19 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 			let visible = false;
 			let wantsPlayback = !motion.matches;
 
+			const revealSimilarity = () => {
+				if (step !== 1) return;
+				const settled = vertices.every(
+					({ x, y, element }) =>
+						Math.abs(x - Number(element.dataset["graphX"])) < 0.001 &&
+						Math.abs(y - Number(element.dataset["graphY"])) < 0.001,
+				);
+				const drawing = get(".cl-edges")
+					.getAnimations({ subtree: true })
+					.some((animation) => animation.playState === "running" || animation.pending);
+				if (settled && !drawing) demo.dataset["graphReady"] = "true";
+			};
+
 			const arrange = (ids: number[]) => {
 				const signature = ids.join(",");
 				if (lastOrder === signature) return;
@@ -343,6 +360,12 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 					line.setAttribute("x2", String(target.x));
 					line.setAttribute("y2", String(target.y));
 				});
+				const first = vertexById.get(1)!;
+				const second = vertexById.get(2)!;
+				get(".cl-similarity-label").setAttribute(
+					"transform",
+					`translate(${(first.x + second.x) / 2} ${(first.y + second.y) / 2 - 14})`,
+				);
 				const root = vertexById.get(3)!;
 				const dx = root.x - 280;
 				const dy = root.y - 52;
@@ -379,6 +402,7 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 					});
 					paintGeometry();
 					layoutFrame = fraction < 1 ? requestAnimationFrame(move) : 0;
+					if (fraction === 1) revealSimilarity();
 				};
 				if (duration) layoutFrame = requestAnimationFrame(move);
 				else move(start);
@@ -441,6 +465,7 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 				demo.dataset["step"] = String(step);
 				demo.dataset["playing"] = String(playing);
 				if (copyStep !== step) {
+					demo.dataset["graphReady"] = "false";
 					if (copyStep !== -1 && !motion.matches) {
 						get(".cl-copy").animate(
 							[
@@ -476,6 +501,7 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 				get(".cl-order-label").textContent = step >= 4 ? "Breadth-first order" : "Document order";
 				arrange(step >= 4 ? order : originalOrder);
 				if (moveNodes) updateLayout();
+				revealSimilarity();
 				lastPhase = -1;
 				phase();
 			};
@@ -557,6 +583,9 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 				}
 			};
 
+			get(".cl-edges").addEventListener("transitionend", revealSimilarity, {
+				signal: events.signal,
+			});
 			demo.addEventListener(
 				"click",
 				(event) => {
@@ -786,6 +815,16 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 			stroke-dashoffset 1400ms ease;
 	}
 
+	.cl-similarity-label {
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 600ms ease;
+	}
+
+	.cl-demo[data-step="1"][data-graph-ready="true"] .cl-similarity-label {
+		opacity: 1;
+	}
+
 	.cl-node-circle,
 	.cl-document {
 		stroke: var(--cl-line);
@@ -814,12 +853,14 @@ const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
 		transition: opacity 900ms ease;
 	}
 
-	.cl-embedding rect {
+	.cl-embedding rect,
+	.cl-similarity-label rect {
 		fill: hsl(var(--theme-accent) / 0.09);
 		stroke: hsl(var(--theme-accent) / 0.2);
 	}
 
-	.cl-embedding text {
+	.cl-embedding text,
+	.cl-similarity-label text {
 		fill: var(--cl-accent);
 		font-size: 17px;
 		font-style: italic;
