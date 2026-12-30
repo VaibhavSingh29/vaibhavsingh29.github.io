@@ -15,6 +15,7 @@ export default defineConfig({
 	// ! Please remember to replace the following site property with your own domain
 	site: "https://vaibhavsingh29.github.io/",
 	redirects: {
+		"/posts/publish_iclr2026/": "/posts/chowliu_iclr2026/",
 		"/posts/reviewer_iclr_2026/": "/posts/reviewer2026/",
 		"/posts/reviewer_iclr_2026_memagents/": "/posts/workshopreviewer2026/",
 	},
