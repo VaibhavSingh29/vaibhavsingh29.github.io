@@ -98,12 +98,6 @@ const displayDate = data.paper?.writtenDate ?? data.publishDate;
 					</a>
 				)}
 			</div>
-			{displayDate.getTime() !== data.publishDate.getTime() && (
-				<p class="mt-3 text-xs leading-5 text-textColor/70">
-					Expanded from the announcement of{" "}
-					<FormattedDate date={data.publishDate} dateTimeOptions={dateTimeOptions} />.
-				</p>
-			)}
 		</div>
 	)
 }
