@@ -1,0 +1,1230 @@
+---
+const nodes = [
+	{ id: 1, x: 160, y: 210, graphX: 140, graphY: 90, documentX: 110, documentY: 120 },
+	{ id: 2, x: 70, y: 325, graphX: 420, graphY: 90, documentX: 280, documentY: 120 },
+	{ id: 3, x: 280, y: 100, graphX: 490, graphY: 220, documentX: 450, documentY: 120 },
+	{ id: 4, x: 480, y: 325, graphX: 420, graphY: 340, documentX: 110, documentY: 285 },
+	{ id: 5, x: 410, y: 210, graphX: 140, graphY: 340, documentX: 280, documentY: 285 },
+	{ id: 6, x: 245, y: 325, graphX: 70, graphY: 220, documentX: 450, documentY: 285 },
+];
+const order = [3, 1, 5, 2, 6, 4];
+const treePairs = new Set(["1-2", "1-3", "1-6", "3-5", "4-5"]);
+const edges = nodes.flatMap((source, i) =>
+	nodes.slice(i + 1).map((target) => ({
+		source,
+		target,
+		tree: treePairs.has(`${source.id}-${target.id}`),
+	})),
+);
+const workers = [
+	{ x: 88, y: 88 },
+	{ x: 280, y: 88 },
+	{ x: 472, y: 88 },
+	{ x: 472, y: 230 },
+	{ x: 280, y: 230 },
+	{ x: 88, y: 230 },
+];
+const memoryPaths = [
+	{ path: "M142 88 H218", arrow: "218,88 210,83 210,93", x: 180, y: 69 },
+	{ path: "M334 88 H410", arrow: "410,88 402,83 402,93", x: 372, y: 69 },
+	{ path: "M472 118 V192", arrow: "472,192 467,184 477,184", x: 493, y: 162 },
+	{ path: "M418 230 H342", arrow: "342,230 350,225 350,235", x: 380, y: 211 },
+	{ path: "M226 230 H150", arrow: "150,230 158,225 158,235", x: 188, y: 211 },
+	{ path: "M88 260 V350 H206", arrow: "206,350 198,345 198,355", x: 111, y: 312 },
+];
+const labels = ["Embed", "Graph", "Tree", "Root", "BFS", "CoA"];
+---
+
+<template id="chow-liu-animation-template">
+	<div class="cl-demo not-prose" data-step="0" data-order={order.join(",")}>
+		<div class="cl-toolbar">
+			<span class="cl-eyebrow">Chow-Liu ordering</span>
+			<button class="cl-mode" type="button" data-action="mode" aria-pressed="false">
+				Original figure
+			</button>
+		</div>
+		<div class="cl-interactive">
+			<ol class="cl-steps" aria-label="Walkthrough steps">
+				{
+					labels.map((label, index) => (
+						<li>
+							<button
+								class="cl-step"
+								type="button"
+								data-goto={index}
+								aria-label={`Step ${index + 1}: ${label}`}
+								aria-current={index === 0 ? "step" : undefined}
+							>
+								<span class="cl-step-number">{index + 1}</span>
+								<span>{label}</span>
+							</button>
+						</li>
+					))
+				}
+			</ol>
+			<div class="cl-canvas">
+				<svg viewBox="0 0 560 400" role="img" aria-labelledby="cl-svg-title cl-svg-description">
+					<title id="cl-svg-title">Chunk embedding</title>
+					<desc id="cl-svg-description">
+						Document chunks C1 through C6 are encoded as embedding vectors.
+					</desc>
+					<g class="cl-graph" aria-hidden="true">
+						<g class="cl-edges">
+							{
+								edges.map(({ source, target, tree }) => (
+									<line
+										x1={source.x}
+										y1={source.y}
+										x2={target.x}
+										y2={target.y}
+										pathLength="1"
+										data-tree={String(tree)}
+										data-edge={`${source.id}-${target.id}`}
+									/>
+								))
+							}
+						</g>
+						<g class="cl-similarity-label">
+							<rect x="-64" y="-16" width="128" height="26" rx="13"></rect>
+							<text y="2" text-anchor="middle">sim(e&#8321;, e&#8322;)</text>
+						</g>
+						<g class="cl-query">
+							<rect x="241" y="12" width="78" height="34" rx="17"></rect>
+							<text x="280" y="35" text-anchor="middle">query</text>
+							<path d="M280 52 V67 M275 62 L280 67 L285 62" pathLength="1"></path>
+						</g>
+						{
+							nodes.map((node) => (
+								<g
+									class="cl-node"
+									data-node={node.id}
+									data-visit={order.indexOf(node.id)}
+									data-root={String(node.id === 3)}
+									data-document-x={node.documentX}
+									data-document-y={node.documentY}
+									data-graph-x={node.graphX}
+									data-graph-y={node.graphY}
+									data-tree-x={node.x}
+									data-tree-y={node.y}
+									data-worker-x={workers[order.indexOf(node.id)]!.x}
+									data-worker-y={workers[order.indexOf(node.id)]!.y}
+									transform={`translate(${node.documentX} ${node.documentY})`}
+								>
+									<circle class="cl-root-ring" r="32" />
+									<circle class="cl-node-circle" r="24" />
+									<rect class="cl-document" x="-29" y="-35" width="58" height="70" rx="8" />
+									<text class="cl-node-label" text-anchor="middle" y="7">
+										C{node.id}
+									</text>
+									<path class="cl-document-lines" d="M-15 17 H15 M-15 24 H6" />
+									<g class="cl-embedding">
+										<rect x="-28" y="46" width="56" height="26" rx="13" />
+										<text text-anchor="middle" y="64">
+											e{node.id}
+										</text>
+									</g>
+									<g class="cl-visit-badge">
+										<circle cx="23" cy="-23" r="12" />
+										<text x="23" y="-18" text-anchor="middle">
+											{order.indexOf(node.id) + 1}
+										</text>
+									</g>
+								</g>
+							))
+						}
+					</g>
+					<g class="cl-workers" aria-hidden="true">
+						{
+							memoryPaths.map((memory, index) => (
+								<g class="cl-memory" data-memory={index}>
+									<path class="cl-memory-path" d={memory.path} />
+									<polygon points={memory.arrow} />
+									<text x={memory.x} y={memory.y} text-anchor="middle">
+										M{index + 1}
+									</text>
+								</g>
+							))
+						}
+						{
+							workers.map((worker, index) => (
+								<g
+									class="cl-worker"
+									data-worker={index}
+									transform={`translate(${worker.x} ${worker.y})`}
+								>
+									<rect x="-54" y="-30" width="108" height="60" rx="12" />
+									<text class="cl-worker-name" text-anchor="middle" y="-6">
+										Worker {index + 1}
+									</text>
+								</g>
+							))
+						}
+						<g class="cl-manager">
+							<rect x="216" y="320" width="128" height="60" rx="12"></rect>
+							<text x="280" y="356" text-anchor="middle">Manager</text>
+						</g>
+						<g class="cl-answer">
+							<path d="M344 350 H393 M387 345 L393 350 L387 355"></path>
+							<text x="441" y="356" text-anchor="middle">Answer</text>
+						</g>
+						<circle class="cl-packet" r="5" hidden></circle>
+					</g>
+				</svg>
+				<div class="cl-scene-status" aria-hidden="true">6 chunk embeddings</div>
+			</div>
+			<div class="cl-order-block">
+				<span class="cl-order-label">Document order</span>
+				<ol class="cl-order" aria-label="Document order: C1, C2, C3, C4, C5, C6">
+					{nodes.map(({ id }) => <li data-chunk={id}>C{id}</li>)}
+				</ol>
+			</div>
+			<div class="cl-copy" aria-live="polite" aria-atomic="true">
+				<p class="cl-title">Chunk embedding</p>
+				<p class="cl-description">Encode each document chunk as an embedding vector.</p>
+			</div>
+			<div class="cl-controls">
+				<button class="cl-arrow" type="button" data-action="previous" aria-label="Previous step">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M19 12H5m7-7-7 7 7 7"></path>
+					</svg>
+				</button>
+				<button class="cl-play" type="button" data-action="play">
+					<svg class="cl-play-icon" viewBox="0 0 20 20" aria-hidden="true">
+						<path d="m7 4 9 6-9 6Z"></path>
+					</svg>
+					<svg class="cl-pause-icon" viewBox="0 0 20 20" aria-hidden="true" hidden>
+						<path d="M6 4h3v12H6zm5 0h3v12h-3z"></path>
+					</svg>
+					<span class="cl-play-label">Play</span>
+				</button>
+				<button class="cl-arrow" type="button" data-action="next" aria-label="Next step">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M5 12h14m-7-7 7 7-7 7"></path>
+					</svg>
+				</button>
+				<span class="cl-counter" aria-hidden="true">1 / 6</span>
+			</div>
+			<div class="cl-progress" aria-hidden="true"><span></span></div>
+		</div>
+	</div>
+</template>
+
+<script>
+	const steps = [
+		{
+			title: "Chunk embedding",
+			description: "Encode each document chunk as an embedding vector.",
+			status: "6 chunk embeddings",
+			duration: 4200,
+		},
+		{
+			title: "Similarity graph",
+			description:
+				"Compute cosine similarity between every pair of chunk embeddings. Use these similarities as edge weights in the complete graph.",
+			status: "6 nodes / 15 weighted edges",
+			duration: 4800,
+		},
+		{
+			title: "Maximum spanning tree",
+			description: "Compute a maximum-weight spanning tree over the chunk-similarity graph.",
+			status: "6 nodes / 5 tree edges",
+			duration: 4800,
+		},
+		{
+			title: "Query-conditioned rooting",
+			description:
+				"Root the tree at the chunk with the highest cosine similarity to the query embedding.",
+			status: "Root: C3",
+			duration: 4200,
+		},
+		{
+			title: "Breadth-first traversal",
+			description: "Traverse the rooted tree breadth-first to obtain the chunk processing order.",
+			status: "Breadth-first order: C3, C1, C5, C2, C6, C4",
+			duration: 6500,
+		},
+		{
+			title: "Sequential memory updates",
+			description:
+				"Each worker updates memory using the query, its chunk, and the previous memory. The manager generates the answer from the final memory and query.",
+			status: "CoA inference",
+			duration: 8500,
+		},
+	];
+
+	class ChowLiuAnimation extends HTMLElement {
+		private cleanup: (() => void) | undefined;
+
+		connectedCallback() {
+			this.cleanup?.();
+			this.querySelector(".cl-demo")?.remove();
+			const template = document.getElementById("chow-liu-animation-template");
+			const image = this.querySelector("img");
+			if (!(template instanceof HTMLTemplateElement) || !image) return;
+
+			this.prepend(template.content.cloneNode(true));
+			this.dataset["enhanced"] = "true";
+			const demo = this.querySelector(".cl-demo") as HTMLElement;
+			const get = (selector: string) => demo.querySelector(selector) as HTMLElement;
+			const previousButton = get('[data-action="previous"]') as HTMLButtonElement;
+			const nextButton = get('[data-action="next"]') as HTMLButtonElement;
+			const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+			const events = new AbortController();
+			const order = demo.dataset["order"]!.split(",").map(Number);
+			const originalOrder = [...order].sort((a, b) => a - b);
+			const orderList = get(".cl-order");
+			const chips = new Map(
+				Array.from(orderList.children, (node) => [
+					Number((node as HTMLElement).dataset["chunk"]),
+					node as HTMLElement,
+				]),
+			);
+			const vertices = Array.from(demo.querySelectorAll(".cl-node"), (element) => {
+				const node = element as SVGElement;
+				return {
+					id: Number(node.dataset["node"]),
+					element: node,
+					x: Number(node.dataset["documentX"]),
+					y: Number(node.dataset["documentY"]),
+				};
+			});
+			const vertexById = new Map(vertices.map((vertex) => [vertex.id, vertex]));
+			const links = Array.from(demo.querySelectorAll(".cl-edges line"), (element) => {
+				const line = element as SVGLineElement;
+				const [source, target] = line.dataset["edge"]!.split("-").map(Number);
+				return { line, source: vertexById.get(source)!, target: vertexById.get(target)! };
+			});
+			get(".cl-canvas > svg").append(get(".cl-graph"));
+			let step = 0;
+			let progress = 0;
+			let playing = false;
+			let preview = true;
+			let staticView = false;
+			let frame = 0;
+			let lastTime = 0;
+			let lastPhase = -1;
+			let lastOrder = "";
+			let layoutFrame = 0;
+			let lastLayout = "";
+			let copyStep = -1;
+			let visible = false;
+			let wantsPlayback = !motion.matches;
+
+			const revealSimilarity = () => {
+				if (step !== 1) return;
+				const settled = vertices.every(
+					({ x, y, element }) =>
+						Math.abs(x - Number(element.dataset["graphX"])) < 0.001 &&
+						Math.abs(y - Number(element.dataset["graphY"])) < 0.001,
+				);
+				const drawing = get(".cl-edges")
+					.getAnimations({ subtree: true })
+					.some((animation) => animation.playState === "running" || animation.pending);
+				if (settled && !drawing) demo.dataset["graphReady"] = "true";
+			};
+
+			const arrange = (ids: number[]) => {
+				const signature = ids.join(",");
+				if (lastOrder === signature) return;
+				lastOrder = signature;
+				const positions = new Map(
+					Array.from(chips, ([id, chip]) => [id, chip.getBoundingClientRect().left]),
+				);
+				ids.forEach((id) => orderList.append(chips.get(id)!));
+				if (!motion.matches) {
+					chips.forEach((chip, id) => {
+						const delta = positions.get(id)! - chip.getBoundingClientRect().left;
+						if (delta) {
+							chip.animate(
+								[{ transform: `translateX(${delta}px)` }, { transform: "translateX(0)" }],
+								{ duration: 1000, easing: "cubic-bezier(.22,1,.36,1)" },
+							);
+						}
+					});
+				}
+				orderList.setAttribute(
+					"aria-label",
+					`${step >= 4 ? "Breadth-first" : "Document"} order: ${ids
+						.map((id) => `C${id}`)
+						.join(", ")}`,
+				);
+			};
+
+			const paintGeometry = () => {
+				vertices.forEach((vertex) => {
+					vertex.element.setAttribute("transform", `translate(${vertex.x} ${vertex.y})`);
+				});
+				links.forEach(({ line, source, target }) => {
+					line.setAttribute("x1", String(source.x));
+					line.setAttribute("y1", String(source.y));
+					line.setAttribute("x2", String(target.x));
+					line.setAttribute("y2", String(target.y));
+				});
+				const first = vertexById.get(1)!;
+				const second = vertexById.get(2)!;
+				get(".cl-similarity-label").setAttribute(
+					"transform",
+					`translate(${(first.x + second.x) / 2} ${(first.y + second.y) / 2 - 14})`,
+				);
+				const root = vertexById.get(3)!;
+				const dx = root.x - 280;
+				const dy = root.y - 52;
+				const distance = Math.hypot(dx, dy) || 1;
+				const ux = dx / distance;
+				const uy = dy / distance;
+				const x = root.x - ux * 34;
+				const y = root.y - uy * 34;
+				get(".cl-query path").setAttribute(
+					"d",
+					`M280 52 L${x} ${y} M${x - ux * 7 - uy * 4} ${y - uy * 7 + ux * 4} L${x} ${y} L${
+						x - ux * 7 + uy * 4
+					} ${y - uy * 7 - ux * 4}`,
+				);
+			};
+			const updateLayout = () => {
+				const layout = step === 0 ? "document" : step < 3 ? "graph" : step < 5 ? "tree" : "worker";
+				if (lastLayout === layout) return;
+				lastLayout = layout;
+				cancelAnimationFrame(layoutFrame);
+				const starts = vertices.map(({ x, y }) => ({ x, y }));
+				const targets = vertices.map(({ element }) => ({
+					x: Number(element.dataset[`${layout}X`]),
+					y: Number(element.dataset[`${layout}Y`]),
+				}));
+				const duration = motion.matches ? 0 : 1400;
+				const start = performance.now();
+				const move = (time: number) => {
+					const fraction = duration ? Math.min(1, (time - start) / duration) : 1;
+					const eased = fraction * fraction * (3 - 2 * fraction);
+					vertices.forEach((vertex, index) => {
+						vertex.x = starts[index].x + (targets[index].x - starts[index].x) * eased;
+						vertex.y = starts[index].y + (targets[index].y - starts[index].y) * eased;
+					});
+					paintGeometry();
+					layoutFrame = fraction < 1 ? requestAnimationFrame(move) : 0;
+					if (fraction === 1) revealSimilarity();
+				};
+				if (duration) layoutFrame = requestAnimationFrame(move);
+				else move(start);
+			};
+
+			const phase = () => {
+				const current = preview ? 6 : Math.min(6, Math.floor(progress * 7));
+				if (lastPhase !== current) {
+					lastPhase = current;
+					demo.querySelectorAll("[data-visit]").forEach((element) => {
+						const node = element as SVGElement;
+						node.classList.toggle(
+							"cl-visited",
+							step >= 4 && (step === 5 || Number(node.dataset["visit"]) <= current),
+						);
+					});
+					demo.querySelectorAll("[data-worker]").forEach((element) => {
+						const node = element as SVGElement;
+						const index = Number(node.dataset["worker"]);
+						node.classList.toggle("cl-active", current === index);
+						node.classList.toggle("cl-done", index < current);
+					});
+					demo.querySelectorAll("[data-memory]").forEach((element) => {
+						const node = element as SVGElement;
+						node.classList.toggle("cl-done", Number(node.dataset["memory"]) < current);
+					});
+					get(".cl-manager").classList.toggle("cl-active", current === 6);
+					get(".cl-answer").classList.toggle("cl-active", current === 6);
+					if (step === 4 && !preview) {
+						get(".cl-scene-status").textContent = `Reading C${
+							order[Math.min(current, 5)]
+						} / position ${Math.min(current + 1, 6)} of 6`;
+					}
+					if (step === 5 && !preview) {
+						get(".cl-scene-status").textContent =
+							current === 6
+								? "The manager reads the final memory"
+								: `Worker ${current + 1} reads C${order[current]}`;
+					}
+				}
+				const packet = demo.querySelector(".cl-packet") as SVGCircleElement;
+				const showPacket = step === 5 && playing && current < 6 && !motion.matches;
+				packet.toggleAttribute("hidden", !showPacket);
+				if (showPacket) {
+					const path = demo.querySelector(
+						`[data-memory="${current}"] .cl-memory-path`,
+					) as SVGPathElement;
+					const point = path.getPointAtLength(path.getTotalLength() * ((progress * 7) % 1));
+					packet.setAttribute("cx", String(point.x));
+					packet.setAttribute("cy", String(point.y));
+				}
+				get(".cl-progress").style.setProperty(
+					"--progress",
+					String((step + (preview ? 1 : progress)) / steps.length),
+				);
+			};
+
+			const render = (moveNodes = true) => {
+				const current = steps[step];
+				demo.dataset["step"] = String(step);
+				demo.dataset["playing"] = String(playing);
+				if (copyStep !== step) {
+					demo.dataset["graphReady"] = "false";
+					if (copyStep !== -1 && !motion.matches) {
+						get(".cl-copy").animate(
+							[
+								{ opacity: 0.2, transform: "translateY(4px)" },
+								{ opacity: 1, transform: "translateY(0)" },
+							],
+							{ duration: 700, easing: "ease-out" },
+						);
+					}
+					copyStep = step;
+					get(".cl-title").textContent = current.title;
+					get(".cl-description").textContent = current.description;
+				}
+				get(".cl-scene-status").textContent = current.status;
+				get("#cl-svg-title").textContent = current.title;
+				get("#cl-svg-description").textContent = current.description;
+				get(".cl-counter").textContent = `${step + 1} / ${steps.length}`;
+				previousButton.disabled = step === 0;
+				nextButton.disabled = step === steps.length - 1;
+				get(".cl-play-label").textContent = playing
+					? "Pause"
+					: step === steps.length - 1 && progress >= 1
+					? "Replay"
+					: "Play";
+				get(".cl-play-icon").toggleAttribute("hidden", playing);
+				get(".cl-pause-icon").toggleAttribute("hidden", !playing);
+				demo.querySelectorAll("[data-goto]").forEach((element, index) => {
+					const button = element as HTMLButtonElement;
+					if (index === step) button.setAttribute("aria-current", "step");
+					else button.removeAttribute("aria-current");
+					button.dataset["complete"] = String(index < step);
+				});
+				get(".cl-order-label").textContent = step >= 4 ? "Breadth-first order" : "Document order";
+				arrange(step >= 4 ? order : originalOrder);
+				if (moveNodes) updateLayout();
+				revealSimilarity();
+				lastPhase = -1;
+				phase();
+			};
+
+			const pause = () => {
+				playing = false;
+				cancelAnimationFrame(frame);
+				if (layoutFrame) {
+					cancelAnimationFrame(layoutFrame);
+					layoutFrame = 0;
+					lastLayout = "";
+				}
+				lastTime = 0;
+				render(false);
+			};
+			const tick = (time: number) => {
+				if (!playing) return;
+				if (lastTime) progress += (time - lastTime) / steps[step].duration;
+				lastTime = time;
+				if (progress >= 1) {
+					if (step === steps.length - 1) {
+						progress = 1;
+						pause();
+						return;
+					}
+					step += 1;
+					progress = 0;
+					render();
+				}
+				phase();
+				frame = requestAnimationFrame(tick);
+			};
+			const play = () => {
+				if (playing) return;
+				if (step === steps.length - 1 && progress >= 1) {
+					step = 0;
+					progress = 0;
+				}
+				playing = true;
+				preview = false;
+				lastTime = 0;
+				render();
+				frame = requestAnimationFrame(tick);
+			};
+			const goTo = (index: number) => {
+				if (index < 0 || index >= steps.length) return;
+				wantsPlayback = false;
+				step = index;
+				progress = 0;
+				preview = true;
+				pause();
+				updateLayout();
+			};
+			const syncPlayback = () => {
+				const completed = step === steps.length - 1 && progress >= 1;
+				if (
+					visible &&
+					!document.hidden &&
+					!staticView &&
+					!motion.matches &&
+					wantsPlayback &&
+					!completed
+				) {
+					play();
+				} else if (playing) {
+					pause();
+				}
+			};
+			const setStatic = (value: boolean) => {
+				staticView = value;
+				pause();
+				get(".cl-interactive").hidden = value;
+				image.hidden = !value;
+				get(".cl-mode").textContent = value ? "Explore steps" : "Original figure";
+				get(".cl-mode").setAttribute("aria-pressed", String(value));
+				if (!value) {
+					updateLayout();
+					syncPlayback();
+				}
+			};
+
+			get(".cl-edges").addEventListener("transitionend", revealSimilarity, {
+				signal: events.signal,
+			});
+			demo.addEventListener(
+				"click",
+				(event) => {
+					const target = (event.target as Element).closest("button") as HTMLButtonElement | null;
+					if (!target || target.disabled) return;
+					if (target.dataset["goto"] !== undefined) goTo(Number(target.dataset["goto"]));
+					if (target.dataset["action"] === "previous") goTo(step - 1);
+					if (target.dataset["action"] === "next") goTo(step + 1);
+					if (target.dataset["action"] === "play") {
+						wantsPlayback = !playing;
+						if (playing) pause();
+						else play();
+					}
+					if (target.dataset["action"] === "mode") setStatic(!staticView);
+				},
+				{ signal: events.signal },
+			);
+			document.addEventListener("visibilitychange", syncPlayback, { signal: events.signal });
+			motion.addEventListener(
+				"change",
+				() => {
+					if (motion.matches) wantsPlayback = false;
+					setStatic(motion.matches);
+				},
+				{ signal: events.signal },
+			);
+			const observer = new IntersectionObserver(
+				(entries) => {
+					visible = entries.some(
+						(entry) => entry.isIntersecting && entry.intersectionRatio >= 0.15,
+					);
+					syncPlayback();
+				},
+				{ threshold: [0, 0.15] },
+			);
+			observer.observe(this);
+			setStatic(motion.matches);
+			paintGeometry();
+			this.cleanup = () => {
+				cancelAnimationFrame(frame);
+				cancelAnimationFrame(layoutFrame);
+				events.abort();
+				observer.disconnect();
+				demo.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+				image.hidden = false;
+			};
+		}
+
+		disconnectedCallback() {
+			this.cleanup?.();
+			this.cleanup = undefined;
+		}
+	}
+
+	if (!customElements.get("chow-liu-animation")) {
+		customElements.define("chow-liu-animation", ChowLiuAnimation);
+	}
+</script>
+
+<style>
+	:global(chow-liu-animation) {
+		display: block;
+	}
+
+	.cl-demo {
+		--cl-accent: hsl(var(--theme-accent));
+		--cl-ink: hsl(var(--theme-text));
+		--cl-line: hsl(var(--theme-text) / 0.14);
+		--cl-paper: hsl(var(--theme-bg));
+		--cl-soft: hsl(var(--theme-text) / 0.035);
+		--cl-root: #af7920;
+		overflow: hidden;
+		border: 1px solid var(--cl-line);
+		border-radius: 16px;
+		background: var(--cl-paper);
+		color: var(--cl-ink);
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 13px;
+		line-height: 1.5;
+	}
+
+	.cl-demo [hidden] {
+		display: none !important;
+	}
+
+	.cl-toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		border-bottom: 1px solid var(--cl-line);
+		padding: 14px 18px;
+	}
+
+	.cl-eyebrow {
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+
+	.cl-demo button {
+		cursor: pointer;
+		font: inherit;
+	}
+
+	.cl-demo button:focus-visible {
+		outline: 2px solid var(--cl-accent);
+		outline-offset: 3px;
+	}
+
+	.cl-mode {
+		flex-shrink: 0;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		padding: 4px 0;
+		color: var(--cl-accent);
+		font-size: 11px !important;
+	}
+
+	.cl-steps {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		margin: 0;
+		padding: 18px 12px 12px;
+		list-style: none;
+	}
+
+	.cl-steps li {
+		position: relative;
+	}
+
+	.cl-steps li:not(:last-child)::after {
+		position: absolute;
+		top: 16px;
+		left: calc(50% + 17px);
+		width: calc(100% - 34px);
+		height: 1px;
+		background: var(--cl-line);
+		content: "";
+	}
+
+	.cl-step {
+		display: flex;
+		width: 100%;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		padding: 3px;
+		color: var(--cl-ink);
+		font-size: 10px !important;
+	}
+
+	.cl-step-number {
+		display: grid;
+		width: 26px;
+		height: 26px;
+		place-items: center;
+		border: 1px solid var(--cl-line);
+		border-radius: 50%;
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+		transition:
+			color 200ms,
+			background 200ms,
+			border-color 200ms;
+	}
+
+	.cl-step[aria-current] .cl-step-number {
+		border-color: var(--cl-accent);
+		background: var(--cl-accent);
+		color: var(--cl-paper);
+	}
+
+	.cl-step[data-complete="true"] .cl-step-number {
+		border-color: hsl(var(--theme-accent) / 0.4);
+		color: var(--cl-accent);
+	}
+
+	.cl-canvas {
+		position: relative;
+		margin: 0 12px;
+		overflow: hidden;
+		border: 1px solid var(--cl-line);
+		border-radius: 10px;
+		background-color: var(--cl-soft);
+		background-image: radial-gradient(hsl(var(--theme-text) / 0.11) 0.65px, transparent 0.65px);
+		background-size: 18px 18px;
+	}
+
+	.cl-canvas > svg {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.cl-canvas text {
+		fill: var(--cl-ink);
+		font-family: inherit;
+	}
+
+	.cl-canvas path,
+	.cl-canvas line,
+	.cl-canvas circle,
+	.cl-canvas rect {
+		vector-effect: non-scaling-stroke;
+	}
+
+	.cl-edges {
+		transition: opacity 1100ms ease;
+	}
+
+	.cl-edges line {
+		stroke: var(--cl-ink);
+		stroke-width: 1.3;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
+		opacity: 0.3;
+		transition:
+			opacity 1100ms ease,
+			stroke 1100ms ease,
+			stroke-width 1100ms ease,
+			stroke-dashoffset 1400ms ease;
+	}
+
+	.cl-similarity-label {
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 600ms ease;
+	}
+
+	.cl-demo[data-step="1"][data-graph-ready="true"] .cl-similarity-label {
+		opacity: 1;
+	}
+
+	.cl-node-circle,
+	.cl-document {
+		stroke: var(--cl-line);
+		fill: var(--cl-paper);
+		stroke-width: 1.5;
+		transition:
+			fill 700ms,
+			stroke 700ms,
+			opacity 1100ms;
+	}
+
+	.cl-node-label {
+		font-size: 21px;
+		font-weight: 600;
+		transition: transform 1400ms cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.cl-document-lines {
+		stroke: var(--cl-ink);
+		stroke-width: 1;
+		opacity: 0.25;
+		transition: opacity 900ms ease;
+	}
+
+	.cl-embedding {
+		transition: opacity 900ms ease;
+	}
+
+	.cl-embedding rect,
+	.cl-similarity-label rect {
+		fill: hsl(var(--theme-accent) / 0.09);
+		stroke: hsl(var(--theme-accent) / 0.2);
+	}
+
+	.cl-embedding text,
+	.cl-similarity-label text {
+		fill: var(--cl-accent);
+		font-size: 17px;
+		font-style: italic;
+	}
+
+	.cl-root-ring {
+		stroke: var(--cl-root);
+		stroke-width: 1.5;
+		stroke-dasharray: 4 4;
+		fill: none;
+		opacity: 0;
+		transition: opacity 900ms;
+	}
+
+	.cl-query {
+		opacity: 0;
+		transition: opacity 900ms;
+	}
+
+	.cl-query rect {
+		stroke: var(--cl-root);
+		fill: var(--cl-paper);
+	}
+
+	.cl-query text {
+		font-size: 18px;
+	}
+
+	.cl-query path {
+		stroke: var(--cl-root);
+		fill: none;
+		stroke-width: 1.5;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		transition: stroke-dashoffset 1000ms ease;
+	}
+
+	.cl-visit-badge {
+		opacity: 0;
+		transition: opacity 550ms;
+	}
+
+	.cl-visit-badge circle {
+		fill: var(--cl-accent);
+		stroke: var(--cl-paper);
+		stroke-width: 2;
+	}
+
+	.cl-visit-badge text {
+		fill: var(--cl-paper);
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.cl-demo[data-step="0"] .cl-edges line {
+		stroke-dashoffset: 1;
+	}
+
+	.cl-demo[data-step="0"] .cl-edges,
+	.cl-demo:not([data-step="0"]) .cl-document,
+	.cl-demo:not([data-step="0"]) .cl-document-lines,
+	.cl-demo:not([data-step="0"]) .cl-embedding,
+	.cl-demo:is([data-step="0"], [data-step="5"]) .cl-node-circle {
+		opacity: 0;
+	}
+
+	.cl-demo:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"]) .cl-edges line {
+		opacity: 0;
+	}
+
+	.cl-demo:is([data-step="2"], [data-step="3"], [data-step="4"], [data-step="5"])
+		.cl-edges
+		line[data-tree="true"] {
+		stroke: var(--cl-accent);
+		stroke-width: 2.5;
+		opacity: 0.7;
+	}
+
+	.cl-demo:is([data-step="3"], [data-step="4"]) .cl-query,
+	.cl-demo:is([data-step="3"], [data-step="4"]) [data-root="true"] .cl-root-ring {
+		opacity: 1;
+	}
+
+	.cl-demo:is([data-step="3"], [data-step="4"]) .cl-query path {
+		stroke-dashoffset: 0;
+	}
+
+	.cl-demo[data-step="4"] .cl-visited .cl-visit-badge {
+		opacity: 1;
+	}
+
+	.cl-demo:is([data-step="4"], [data-step="5"]) .cl-visited .cl-node-circle {
+		fill: color-mix(in srgb, var(--cl-accent) 12%, var(--cl-paper));
+		stroke: var(--cl-accent);
+	}
+
+	.cl-workers {
+		opacity: 0;
+		transition: opacity 1000ms ease;
+	}
+
+	.cl-demo[data-step="5"] .cl-edges {
+		opacity: 0;
+	}
+
+	.cl-demo[data-step="5"] .cl-workers {
+		opacity: 1;
+		transition-delay: 300ms;
+	}
+
+	.cl-demo[data-step="5"] .cl-node-label {
+		transform: translateY(11px);
+	}
+
+	.cl-worker rect,
+	.cl-manager rect {
+		fill: var(--cl-paper);
+		stroke: var(--cl-line);
+		stroke-width: 1.5;
+		transition:
+			fill 300ms,
+			stroke 300ms;
+	}
+
+	.cl-worker-name {
+		font-size: 15px;
+	}
+
+	.cl-worker:is(.cl-active, .cl-done) rect,
+	.cl-manager.cl-active rect {
+		stroke: var(--cl-accent);
+	}
+
+	.cl-worker.cl-active rect,
+	.cl-manager.cl-active rect {
+		fill: hsl(var(--theme-accent) / 0.12);
+	}
+
+	.cl-memory path,
+	.cl-answer path {
+		stroke: var(--cl-ink);
+		fill: none;
+		stroke-width: 1.5;
+	}
+
+	.cl-memory polygon {
+		fill: var(--cl-ink);
+	}
+
+	.cl-memory text {
+		font-size: 16px;
+		font-style: italic;
+	}
+
+	.cl-memory {
+		opacity: 0.35;
+		transition: opacity 250ms;
+	}
+
+	.cl-memory.cl-done {
+		opacity: 1;
+	}
+
+	.cl-manager text,
+	.cl-answer text {
+		font-size: 20px;
+	}
+
+	.cl-answer {
+		opacity: 0.35;
+		transition: opacity 250ms;
+	}
+
+	.cl-answer.cl-active {
+		opacity: 1;
+	}
+
+	.cl-packet {
+		fill: var(--cl-accent);
+		stroke: var(--cl-paper);
+		stroke-width: 2;
+	}
+
+	.cl-scene-status {
+		min-height: 44px;
+		padding: 8px 8px 12px;
+		color: hsl(var(--theme-text) / 0.7);
+		text-align: center;
+		font-size: 11px;
+	}
+
+	.cl-order-block {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin: 16px 18px 0;
+	}
+
+	.cl-order-label {
+		width: 70px;
+		flex-shrink: 0;
+		color: hsl(var(--theme-text) / 0.7);
+		font-size: 11px;
+	}
+
+	.cl-order {
+		display: grid;
+		flex: 1;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cl-order li {
+		border: 1px solid var(--cl-line);
+		border-radius: 5px;
+		background: var(--cl-soft);
+		padding: 5px 0;
+		text-align: center;
+		font-size: 12px;
+		font-weight: 500;
+	}
+
+	.cl-demo:is([data-step="4"], [data-step="5"]) .cl-order li {
+		border-color: hsl(var(--theme-accent) / 0.3);
+		color: var(--cl-accent);
+	}
+
+	.cl-copy {
+		min-height: 120px;
+		padding: 20px 18px 12px;
+	}
+
+	.cl-title {
+		margin: 0 0 6px;
+		color: hsl(var(--theme-accent-2));
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.4;
+	}
+
+	.cl-description {
+		margin: 0;
+		color: hsl(var(--theme-text) / 0.8);
+	}
+
+	.cl-controls {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 0 18px 16px;
+	}
+
+	.cl-arrow,
+	.cl-play {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		justify-content: center;
+		gap: 7px;
+		border: 1px solid var(--cl-line);
+		border-radius: 7px;
+		background: var(--cl-paper);
+		color: var(--cl-ink);
+		transition:
+			border-color 200ms,
+			background 200ms;
+	}
+
+	.cl-arrow {
+		width: 44px;
+	}
+
+	.cl-play {
+		min-width: 98px;
+		font-weight: 600 !important;
+	}
+
+	.cl-arrow:disabled {
+		cursor: default;
+		opacity: 0.3;
+	}
+
+	.cl-demo button:not(:disabled):hover {
+		border-color: hsl(var(--theme-accent) / 0.5);
+		color: var(--cl-accent);
+	}
+
+	.cl-arrow svg,
+	.cl-play svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	.cl-arrow svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.5;
+	}
+
+	.cl-play svg {
+		fill: currentColor;
+	}
+
+	.cl-counter {
+		margin-left: auto;
+		color: hsl(var(--theme-text) / 0.6);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cl-progress {
+		height: 2px;
+		overflow: hidden;
+		background: var(--cl-line);
+	}
+
+	.cl-progress span {
+		display: block;
+		width: 100%;
+		height: 100%;
+		transform: scaleX(var(--progress, 0));
+		transform-origin: left;
+		background: var(--cl-accent);
+	}
+
+	@media (max-width: 480px) {
+		.cl-toolbar {
+			padding-inline: 12px;
+		}
+
+		.cl-eyebrow {
+			font-size: 10px;
+		}
+
+		.cl-order-block {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 6px;
+			margin-inline: 12px;
+		}
+
+		.cl-order-label {
+			width: auto;
+		}
+
+		.cl-copy {
+			min-height: 148px;
+			padding-inline: 12px;
+		}
+
+		.cl-controls {
+			padding-inline: 12px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cl-demo *,
+		.cl-demo *::before,
+		.cl-demo *::after {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+</style>

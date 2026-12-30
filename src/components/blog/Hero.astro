@@ -16,6 +16,7 @@ const { remarkPluginFrontmatter } = await render();
 const dateTimeOptions: Intl.DateTimeFormatOptions = {
 	month: "long",
 };
+const displayDate = data.paper?.writtenDate ?? data.publishDate;
 ---
 
 {
@@ -31,10 +32,19 @@ const dateTimeOptions: Intl.DateTimeFormatOptions = {
 		</div>
 	)
 }
-<h1 class="title mb-3 sm:mb-1">{data.title}</h1>
+{
+	data.paper && (
+		<p class="mb-3 text-xs font-semibold uppercase tracking-widest text-accent">
+			Paper walkthrough
+		</p>
+	)
+}
+<h1 class:list={["title mb-3 sm:mb-1", data.paper && "font-sans text-3xl leading-tight"]}>
+	{data.title}
+</h1>
 <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
 	<p class="font-semibold">
-		<FormattedDate date={data.publishDate} dateTimeOptions={dateTimeOptions} /> /{" "}
+		<FormattedDate date={displayDate} dateTimeOptions={dateTimeOptions} /> /{" "}
 		{remarkPluginFrontmatter.minutesRead}
 	</p>
 	{
@@ -46,6 +56,51 @@ const dateTimeOptions: Intl.DateTimeFormatOptions = {
 		)
 	}
 </div>
+{
+	data.paper && (
+		<div class="mt-5 border-y border-textColor/10 py-4" data-paper-sources>
+			<p class="text-xs leading-5 text-textColor/70">Source version: arXiv {data.paper.arxiv}</p>
+			<div class="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs">
+				<a
+					href={`https://arxiv.org/pdf/${data.paper.arxiv}`}
+					class="cactus-link"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Read paper
+				</a>
+				<a
+					href={`https://arxiv.org/src/${data.paper.arxiv}`}
+					class="cactus-link"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Manuscript source
+				</a>
+				{data.paper.publishedUrl && (
+					<a
+						href={data.paper.publishedUrl}
+						class="cactus-link"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Published version
+					</a>
+				)}
+				{data.paper.codeUrl && (
+					<a
+						href={data.paper.codeUrl}
+						class="cactus-link"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						Authors' code
+					</a>
+				)}
+			</div>
+		</div>
+	)
+}
 {
 	!!data.tags?.length && (
 		<div class="mt-3">

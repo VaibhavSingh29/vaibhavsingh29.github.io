@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" viewBox="0 0 720 450" role="img" aria-labelledby="title description">
+<title id="title">Qwen-3-Embedding-8B ablation on LongQA-MC</title>
+<desc id="description">Qwen-3-14B: Default 24.89, Dense 26.20, CL-order 28.82. GPT-4.1-mini: Default 73.26, Dense 75.58, CL-order 77.91. GPT-4.1: Default 82.17, Dense 83.16, CL-order 85.14.</desc>
+<metadata>{&quot;source&quot;:&quot;https://arxiv.org/html/2603.09835v1#S6.T2&quot;,&quot;table&quot;:2,&quot;metric&quot;:&quot;LongQA-MC exact-match accuracy (%)&quot;,&quot;series&quot;:[&quot;Default&quot;,&quot;Dense&quot;,&quot;CL-order&quot;],&quot;values&quot;:[{&quot;model&quot;:&quot;Qwen-3-14B&quot;,&quot;scores&quot;:[&quot;24.89&quot;,&quot;26.20&quot;,&quot;28.82&quot;]},{&quot;model&quot;:&quot;GPT-4.1-mini&quot;,&quot;scores&quot;:[&quot;73.26&quot;,&quot;75.58&quot;,&quot;77.91&quot;]},{&quot;model&quot;:&quot;GPT-4.1&quot;,&quot;scores&quot;:[&quot;82.17&quot;,&quot;83.16&quot;,&quot;85.14&quot;]}]}</metadata>
+<defs>
+<pattern id="default-fill" patternUnits="userSpaceOnUse" width="12" height="12">
+<rect width="12" height="12" fill="#c5c5c5"/><path d="M0 6H12" stroke="#000" stroke-width="1"/>
+</pattern>
+<pattern id="dense-fill" patternUnits="userSpaceOnUse" width="18" height="18">
+<rect width="18" height="18" fill="#0072b2"/><path d="M-9 18L18-9M0 27L27 0" stroke="#000" stroke-width="1.5"/>
+</pattern>
+<pattern id="cl-fill" patternUnits="userSpaceOnUse" width="18" height="18">
+<rect width="18" height="18" fill="#d55e00"/><path d="M-9 0L18 27M0-9L27 18" stroke="#000" stroke-width="1.5"/>
+</pattern>
+</defs>
+<rect width="720" height="450" fill="#fff"/>
+<g font-family="'Times New Roman', Times, serif" fill="#000">
+<g stroke="#000" stroke-width="1.5">
+<rect x="140" y="20" width="40" height="20" fill="url(#default-fill)"/>
+<rect x="332" y="20" width="40" height="20" fill="url(#dense-fill)"/>
+<rect x="494" y="20" width="40" height="20" fill="url(#cl-fill)"/>
+</g>
+<g font-size="24">
+<text x="192" y="39">Default</text><text x="384" y="39">Dense</text><text x="546" y="39">CL-order</text>
+</g>
+<g stroke="#ccc" stroke-width="1.3" stroke-dasharray="5 4">
+<path d="M112 304H700"/><path d="M112 248H700"/><path d="M112 192H700"/><path d="M112 136H700"/><path d="M112 80H700"/>
+</g>
+<g stroke="#000" stroke-width="2">
+<path d="M112 72V360H700" fill="none"/>
+<path d="M104 360H112M104 304H112M104 248H112M104 192H112M104 136H112M104 80H112"/>
+<path d="M210 360V367M410 360V367M610 360V367"/>
+</g>
+<g font-size="24" text-anchor="end">
+<text x="98" y="368">0%</text><text x="98" y="312">20%</text><text x="98" y="256">40%</text><text x="98" y="200">60%</text><text x="98" y="144">80%</text><text x="98" y="88">100%</text>
+</g>
+<text x="28" y="220" transform="rotate(-90 28 220)" text-anchor="middle" font-size="28">EM Accuracy</text>
+<g stroke="#000" stroke-width="1.5">
+<rect x="140" y="290.308" width="44" height="69.692" fill="url(#default-fill)" data-model="Qwen-3-14B" data-series="Default" data-value="24.89"/>
+<rect x="188" y="286.64" width="44" height="73.36" fill="url(#dense-fill)" data-model="Qwen-3-14B" data-series="Dense" data-value="26.20"/>
+<rect x="236" y="279.304" width="44" height="80.696" fill="url(#cl-fill)" data-model="Qwen-3-14B" data-series="CL-order" data-value="28.82"/>
+<rect x="340" y="154.872" width="44" height="205.128" fill="url(#default-fill)" data-model="GPT-4.1-mini" data-series="Default" data-value="73.26"/>
+<rect x="388" y="148.376" width="44" height="211.624" fill="url(#dense-fill)" data-model="GPT-4.1-mini" data-series="Dense" data-value="75.58"/>
+<rect x="436" y="141.852" width="44" height="218.148" fill="url(#cl-fill)" data-model="GPT-4.1-mini" data-series="CL-order" data-value="77.91"/>
+<rect x="540" y="129.924" width="44" height="230.076" fill="url(#default-fill)" data-model="GPT-4.1" data-series="Default" data-value="82.17"/>
+<rect x="588" y="127.152" width="44" height="232.848" fill="url(#dense-fill)" data-model="GPT-4.1" data-series="Dense" data-value="83.16"/>
+<rect x="636" y="121.608" width="44" height="238.392" fill="url(#cl-fill)" data-model="GPT-4.1" data-series="CL-order" data-value="85.14"/>
+</g>
+<g font-size="18" text-anchor="middle" font-variant-numeric="tabular-nums">
+<text x="162" y="282.308">24.89</text><text x="210" y="278.64">26.20</text><text x="258" y="271.304">28.82</text>
+<text x="362" y="146.872">73.26</text><text x="410" y="140.376">75.58</text><text x="458" y="133.852">77.91</text>
+<text x="562" y="121.924">82.17</text><text x="610" y="119.152">83.16</text><text x="658" y="113.608">85.14</text>
+</g>
+<g font-size="24" text-anchor="middle">
+<text x="210" y="407">Qwen-3-14B</text><text x="410" y="407">GPT-4.1-mini</text><text x="610" y="407">GPT-4.1</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,28 @@
+Chow-Liu blog figures and data
+=============================
+
+Paper: Chow-Liu Ordering for Long-Context Reasoning in Chain-of-Agents
+Authors: Naman Gupta, Vaibhav Singh, Arun Iyer, Kirankumar Shiragur,
+  Pratham Grover, Ramakrishna B. Bairi, Ritabrata Maiti, Sankarshan Damle,
+  Shachee Mishra Gupta, Rishikesh Maurya, and Vageesh D. C.
+Version: arXiv:2603.09835v1, March 10, 2026
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+chow-liu-ordering.png
+  Figure: 1
+  Source archive: https://arxiv.org/src/2603.09835v1
+  Original file: images/chowliu_drawio.pdf
+  Modification: Rasterized at 1800 pixels wide, without cropping or redrawing.
+
+chow-liu-traversal.svg
+  Figure: 2
+  Source: https://arxiv.org/html/2603.09835v1/dfs_vs_cl.svg
+  Modification: None; original SVG served with the arXiv HTML.
+
+chow-liu-qwen-embedding-ablation.svg
+  Data: Table 2, Qwen-3 embedding ablation on LongQA-MC.
+  Source: https://arxiv.org/html/2603.09835v1#S6.T2
+  Modification: Table values replotted as grouped vertical bars on a
+    zero-based 0-100 EM axis, matching Figure 2's serif labels, outlines,
+    blue/orange palette, and hatching. Values and provenance are embedded.
