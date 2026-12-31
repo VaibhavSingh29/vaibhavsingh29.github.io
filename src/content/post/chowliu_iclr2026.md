@@ -30,9 +30,9 @@ $$
 \hat{y}^\pi=\mathrm{Manager}(q,M_N^\pi).
 $$
 
-An ideal full-context model uses the answer distribution $P^\star(y\mid q,x_{1:N})$, while CoA relies on the evidence retained in $M_N^\pi$. We choose the reading order to bring mutually relevant chunks closer together before compression.
+An ideal full-context model uses the answer distribution $P^\star(y\mid q,x_{1:N})$, while CoA relies on the evidence retained in $M_N^\pi$. In this work, we present a heuristic to choose the chunk reading order that bring mutually relevant chunks closer together before compression.
 
-Document order follows the text as written regardless of the question. Query-similarity ranking scores each chunk independently, without modeling dependencies between passages.
+Baseline(s): Document order follows the text as written regardless of the question. Query-similarity ranking scores each chunk independently, without modeling dependencies between passages.
 
 ## Approximating chunk dependencies with a Chow-Liu tree
 
@@ -55,7 +55,7 @@ $$
 
 ## From embeddings to CL-order
 
-In practice, we do not have enough observations to estimate mutual information reliably, so we embed each chunk with an encoder $\phi$ and use cosine similarity as a proxy for semantic relatedness:
+In practice, we do not have enough observations to estimate mutual information between text chunks, so we embed each chunk with an encoder $\phi$ and use cosine similarity as a proxy for semantic relatedness:
 
 $$
 e_i=\phi(x_i),
