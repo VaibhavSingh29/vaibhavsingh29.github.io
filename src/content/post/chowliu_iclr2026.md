@@ -89,8 +89,6 @@ The resulting sequence is CL-order.
 5. Run BFS from that root to obtain the reading order $\pi$.
 6. Process chunks in this order through the CoA workers, starting from empty memory, then generate the answer from the final memory and query.
 
-We keep the CoA worker-manager setup fixed and change only the input order. The Chow-Liu optimality result applies to mutual-information weights, not to the cosine-based BFS ordering.
-
 <figure>
 
 <chow-liu-animation>
